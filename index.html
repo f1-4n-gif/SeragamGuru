@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jadwal Seragam SMPN 6 Manokwari</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,700;0,800;1,800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        @keyframes glow {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.1); }
+        }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+        .animate-glow { animation: glow 3s ease-in-out infinite; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Fix for mobile scrolling */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 overflow-x-hidden">
+
+    <!-- Elemen Audio -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="app"></div>
+
+    <script>
+        const logoUrl = "https://i.ibb.co.com/JWy6dhzM/LOGO-SMP6-1-removebg-preview.png";
+        const assets = {
+            kheki: "https://i.ibb.co.com/svcVsb0L/Chat-GPT-Image-12-Mar-2026-10-44-31.png",
+            hitamPutih: "https://i.ibb.co.com/S41JCQqH/Chat-GPT-Image-12-Mar-2026-10-52-52.png",
+            pramuka: "https://i.ibb.co.com/Zpn5vRQS/Chat-GPT-Image-12-Mar-2026-11-18-06.png",
+            batikV1: "https://i.ibb.co.com/9jNwkVY/Chat-GPT-Image-12-Mar-2026-11-23-10.png",
+            batikBebas: "https://i.ibb.co.com/1Yp7XzHf/12-Mar-2026-12-42-49.png", 
+            batikKamisW2: "https://i.ibb.co.com/hxynGQLm/Chat-GPT-Image-12-Mar-2026-12-01-12.png",
+            batikKamisW3: "https://i.ibb.co.com/qYvc80Jy/Chat-GPT-Image-12-Mar-2026-11-27-07.png",
+            batikKamisW4: "https://i.ibb.co.com/zTvyX9G9/Chat-GPT-Image-12-Mar-2026-11-32-33.png",
+            batikKorpri: "https://i.ibb.co.com/C357CD8h/Chat-GPT-Image-12-Mar-2026-11-50-41.png",
+            batikPgri: "https://i.ibb.co.com/C35ZcyJM/Chat-GPT-Image-12-Mar-2026-12-04-40.png"
+        };
+
+        const weeks = [
+            { id: 1, label: "Minggu 1", start: 1, end: 7 },
+            { id: 2, label: "Minggu 2", start: 8, end: 14 },
+            { id: 3, label: "Minggu 3", start: 15, end: 21 },
+            { id: 4, label: "Minggu 4", start: 22, end: 31 }
+        ];
+
+        let state = {
+            viewDate: new Date(),
+            selectedWeek: null,
+            isLoggedIn: localStorage.getItem('smpn6_is_logged_in') === 'true',
+            isPlaying: false
+        };
+
+        function setState(newState) {
+            state = { ...state, ...newState };
+            render();
+            try {
+                localStorage.setItem('smpn6_is_logged_in', state.isLoggedIn);
+            } catch (e) { console.warn("LocalStorage tidak tersedia"); }
+        }
+
+        function getWeekNum(date) {
+            const day = date.getDate();
+            if (day <= 7) return 1;
+            if (day <= 14) return 2;
+            if (day <= 21) return 3;
+            return 4;
+        }
+
+        function getUniform(date) {
+            const dayIndex = date.getDay();
+            const dateNum = date.getDate();
+            const week = getWeekNum(date);
+            
+            if (dayIndex === 0) return { type: 'HOLIDAY', name: 'Libur Sekolah', subtitle: 'Minggu Istirahat' };
+            if (dateNum === 17) return { type: 'SPECIAL', name: 'Batik KORPRI', subtitle: 'Hari Kesadaran Nasional', desc: 'Seragam KORPRI lengkap sesuai regulasi.', visual: assets.batikKorpri };
+            if (dateNum === 25) return { type: 'SPECIAL', name: 'Batik PGRI', subtitle: 'Hari Guru Nasional', desc: 'Seragam identitas PGRI (Kusuma Bangsa).', visual: assets.batikPgri };
+
+            const daily = {
+                1: { name: "Pakaian Kheki", subtitle: "Senin Disiplin", desc: "Seragam Dinas Harian lengkap dengan atribut upacara.", visual: assets.kheki },
+                2: { name: "Pakaian Kheki", subtitle: "Selasa Rapi", desc: "Seragam Dinas Harian Kheki.", visual: assets.kheki },
+                3: { name: "Hitam Putih", subtitle: "Rabu Formal", desc: "Atasan Putih dan Bawahan Hitam.", visual: assets.hitamPutih },
+                4: { 
+                    name: "Batik Identitas", subtitle: "Kamis Budaya", desc: "Batik identitas sekolah sesuai jadwal minggu berjalan.", 
+                    visual: week === 4 ? assets.batikKamisW4 : (week === 3 ? assets.batikKamisW3 : (week === 2 ? assets.batikKamisW2 : assets.batikV1))
+                },
+                5: { name: "Batik Bebas", subtitle: "Jumat Berkah", desc: "Mengenakan pakaian Batik bebas yang rapi dan sopan.", visual: assets.batikBebas },
+                6: { name: "Pramuka", subtitle: "Sabtu Aktif", desc: "Seragam Pramuka lengkap.", visual: assets.pramuka }
+            };
+            return daily[dayIndex] || { type: 'HOLIDAY', name: 'Data Tidak Tersedia', subtitle: 'Error' };
+        }
+
+        function toggleMusic() {
+            const audio = document.getElementById('bgMusic');
+            if (!audio) return;
+            
+            if (state.isPlaying) {
+                audio.pause();
+                setState({ isPlaying: false });
+            } else {
+                audio.play().then(() => {
+                    setState({ isPlaying: true });
+                }).catch((err) => {
+                    console.log("Audio play error:", err);
+                    // Pada mobile, ini sering gagal tanpa interaksi user langsung
+                });
+            }
+        }
+
+        function handleWeekSelect(week) {
+            const now = new Date();
+            const targetDate = new Date(now.getFullYear(), now.getMonth(), week.start);
+            setState({ viewDate: targetDate, selectedWeek: week, isLoggedIn: true });
+            
+            // Re-init icons setelah DOM update
+            setTimeout(() => {
+                if (window.lucide) window.lucide.createIcons();
+                // Coba putar musik
+                const audio = document.getElementById('bgMusic');
+                if (audio && !state.isPlaying) {
+                    audio.play().then(() => setState({ isPlaying: true })).catch(() => {});
+                }
+            }, 50);
+        }
+
+        function changeDate(offset) {
+            if (!state.selectedWeek) return;
+            
+            const next = new Date(state.viewDate);
+            next.setDate(state.viewDate.getDate() + offset);
+            
+            const dayNum = next.getDate();
+            if (dayNum >= state.selectedWeek.start && dayNum <= state.selectedWeek.end) {
+                setState({ viewDate: next });
+            }
+        }
+
+        function logout() {
+            const audio = document.getElementById('bgMusic');
+            if (audio) audio.pause();
+            setState({ isLoggedIn: false, isPlaying: false, selectedWeek: null });
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            if (!app) return;
+            
+            if (!state.isLoggedIn) {
+                app.innerHTML = `
+                    <div class="min-h-screen bg-slate-950 text-white flex flex-col p-6 overflow-y-auto no-scrollbar">
+                        <div class="flex-1 flex flex-col items-center justify-center text-center py-10">
+                            <div class="mb-8 relative">
+                                <div class="absolute inset-0 bg-blue-500 blur-3xl rounded-full animate-glow"></div>
+                                <div class="relative z-10 animate-float">
+                                    <img src="${logoUrl}" class="w-28 h-28 md:w-32 md:h-32 drop-shadow-[0_0_15px_rgba(59,130,246,0.8)]" alt="Logo">
+                                </div>
+                            </div>
+                            <h1 class="text-2xl md:text-3xl font-black italic uppercase tracking-tighter mb-2 leading-none">SMPN 6 MANOKWARI</h1>
+                            <p class="text-blue-500 text-[9px] md:text-[10px] font-bold tracking-[0.3em] uppercase mb-12">Portal Jadwal Seragam</p>
+
+                            <div class="w-full space-y-3 max-w-xs">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest text-left px-2 mb-1 flex items-center gap-2">
+                                    <i data-lucide="layers" class="w-3 h-3"></i> Fokus Per Minggu
+                                </p>
+                                ${weeks.map(w => `
+                                    <button onclick="handleWeekSelect(${JSON.stringify(w).replace(/"/g, '&quot;')})" 
+                                            class="w-full flex items-center justify-between p-4 md:p-5 bg-white/5 border border-white/10 rounded-[1.5rem] md:rounded-[2rem] active:bg-blue-600 active:scale-95 transition-all shadow-lg group">
+                                        <div class="flex items-center gap-4">
+                                            <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-black italic text-base md:text-lg">
+                                                ${w.id}
+                                            </div>
+                                            <div class="text-left">
+                                                <div class="font-black text-xs md:text-sm uppercase italic tracking-tight text-white">${w.label}</div>
+                                                <div class="text-[9px] text-white/40 font-bold uppercase tracking-tighter">Tanggal ${w.start} - ${w.end}</div>
+                                            </div>
+                                        </div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-700 group-hover:text-blue-400"></i>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const uniform = getUniform(state.viewDate);
+                const currentDay = state.viewDate.getDate();
+                const isAtStart = currentDay === state.selectedWeek.start;
+                const isAtEnd = currentDay === state.selectedWeek.end;
+
+                app.innerHTML = `
+                    <div class="min-h-screen pb-28 fade-in">
+                        <div class="fixed bottom-6 right-6 z-[60] flex flex-col gap-3">
+                            <button onclick="toggleMusic()" class="p-4 rounded-full shadow-2xl transition-all ${state.isPlaying ? 'bg-blue-600 text-white scale-110' : 'bg-white text-slate-400 border border-slate-100'}">
+                                <i data-lucide="${state.isPlaying ? 'volume-2' : 'volume-x'}" class="w-5 h-5 md:w-6 md:h-6"></i>
+                            </button>
+                        </div>
+
+                        <header class="bg-slate-900 text-white p-6 pt-8 rounded-b-[2.5rem] md:rounded-b-[3rem] shadow-2xl relative overflow-hidden">
+                            <div class="flex items-center justify-between relative z-10 mb-8">
+                                <div class="flex items-center gap-3">
+                                    <div class="bg-white p-1.5 rounded-xl">
+                                        <img src="${logoUrl}" class="w-7 h-7 object-contain" alt="Logo">
+                                    </div>
+                                    <div>
+                                        <h2 class="text-[10px] font-black uppercase italic leading-none">SMPN 6</h2>
+                                        <p class="text-[8px] text-blue-400 font-bold uppercase tracking-tighter">Mode ${state.selectedWeek.label}</p>
+                                    </div>
+                                </div>
+                                <button onclick="logout()" class="p-2.5 bg-white/10 rounded-xl active:bg-red-500">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <div class="relative z-10 flex items-center justify-between bg-white/5 backdrop-blur-xl rounded-[1.8rem] md:rounded-[2rem] p-3 md:p-4 border border-white/10">
+                                <button onclick="changeDate(-1)" class="p-2.5 bg-white/10 rounded-xl transition-all ${isAtStart ? 'opacity-10 pointer-events-none' : 'active:scale-75'}">
+                                    <i data-lucide="chevron-left" class="w-5 h-5 md:w-6 md:h-6"></i>
+                                </button>
+                                <div class="text-center">
+                                    <p class="text-[8px] md:text-[10px] font-black text-blue-400 uppercase tracking-widest mb-0.5">
+                                        MGG ${state.selectedWeek.id} • ${state.viewDate.toLocaleDateString('id-ID', { month: 'short' }).toUpperCase()}
+                                    </p>
+                                    <p class="text-lg md:text-xl font-black uppercase italic tracking-tighter text-white">
+                                        ${state.viewDate.toLocaleDateString('id-ID', { weekday: 'long' })}, ${state.viewDate.getDate()}
+                                    </p>
+                                </div>
+                                <button onclick="changeDate(1)" class="p-2.5 bg-white/10 rounded-xl transition-all ${isAtEnd ? 'opacity-10 pointer-events-none' : 'active:scale-75'}">
+                                    <i data-lucide="chevron-right" class="w-5 h-5 md:w-6 md:h-6"></i>
+                                </button>
+                            </div>
+                        </header>
+
+                        <main class="px-6 mt-8 max-w-md mx-auto">
+                            ${uniform.type === 'HOLIDAY' ? `
+                                <div class="bg-white rounded-[2.5rem] p-12 text-center border border-slate-200 shadow-sm flex flex-col items-center">
+                                    <span class="text-6xl mb-4 opacity-20">🏖️</span>
+                                    <h3 class="text-xl font-black italic uppercase text-slate-300 tracking-tighter">Libur Sekolah</h3>
+                                    <p class="text-slate-400 text-[9px] font-bold uppercase tracking-[0.2em] mt-2">Waktunya Istirahat</p>
+                                </div>
+                            ` : `
+                                <div class="space-y-6 md:space-y-8">
+                                    <div class="relative group">
+                                        <div class="absolute inset-0 bg-blue-500/10 blur-3xl -z-10 rounded-full"></div>
+                                        <div class="relative">
+                                            <img src="${uniform.visual}" class="w-full aspect-[3/4] object-cover rounded-[2.5rem] md:rounded-[3rem] shadow-xl border-[4px] md:border-[6px] border-white" alt="Seragam" onerror="this.src='https://placehold.co/600x800?text=Gambar+Seragam'">
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-white rounded-[2.5rem] p-6 md:p-7 shadow-sm border border-slate-100">
+                                        <div class="flex items-center gap-2 mb-3 text-blue-600">
+                                            <div class="h-1 w-6 md:w-8 bg-blue-600 rounded-full"></div>
+                                            <span class="text-[9px] md:text-[10px] font-black text-blue-600 uppercase tracking-widest">
+                                                ${uniform.subtitle}
+                                            </span>
+                                        </div>
+                                        <h1 class="text-2xl md:text-3xl font-black italic uppercase text-slate-900 tracking-tighter leading-none mb-3">${uniform.name}</h1>
+                                        <p class="text-slate-500 text-xs md:text-sm font-medium leading-relaxed mb-6">${uniform.desc}</p>
+                                        <div class="grid grid-cols-2 gap-2.5 md:gap-3">
+                                            <div class="bg-slate-50 p-3 md:p-4 rounded-[1.8rem] md:rounded-[2rem] flex flex-col gap-2">
+                                                <div class="bg-white w-8 h-8 md:w-10 md:h-10 rounded-xl shadow-sm flex items-center justify-center text-green-600"><i data-lucide="check-circle" class="w-4 h-4 md:w-5 md:h-5"></i></div>
+                                                <span class="text-[8px] md:text-[9px] font-black uppercase text-slate-400 leading-tight tracking-tighter">Atribut<br>Lengkap</span>
+                                            </div>
+                                            <div class="bg-slate-50 p-3 md:p-4 rounded-[1.8rem] md:rounded-[2rem] flex flex-col gap-2">
+                                                <div class="bg-white w-8 h-8 md:w-10 md:h-10 rounded-xl shadow-sm flex items-center justify-center text-blue-600"><i data-lucide="shield" class="w-4 h-4 md:w-5 md:h-5"></i></div>
+                                                <span class="text-[8px] md:text-[9px] font-black uppercase text-slate-400 leading-tight tracking-tighter">Sesuai<br>Standar</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `}
+                        </main>
+                        <footer class="mt-10 text-center pb-6 opacity-20 italic font-bold text-slate-900 px-6">
+                            <p class="text-[8px] uppercase tracking-[0.4em]">SMPN 6 MANOKWARI • TAMPIL RAPI</p>
+                        </footer>
+                    </div>
+                `;
+            }
+            
+            // Inisialisasi ikon secara aman
+            if (window.lucide) {
+                window.lucide.createIcons();
+            } else {
+                setTimeout(render, 100); // Retry jika Lucide belum siap
+            }
+        }
+
+        // Jalankan render saat halaman siap
+        window.addEventListener('load', render);
+        // Pastikan render pertama kali jika script dimuat terlambat
+        render();
+    </script>
+</body>
+</html>
